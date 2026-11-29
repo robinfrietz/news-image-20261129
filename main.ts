@@ -9,11 +9,19 @@ import { copyFileSync } from 'node:fs';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-copyFileSync(new URL('./entry.png', import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
+// Flow: resolve the poster shipped beside this file, copy it byte-for-byte to the output
+// directory (MAKEFUN_OUTPUT_DIR locally, /output in the grader), then report any gate
+// limit the picture is past on stderr. No network, no transformation of the bytes.
+const SOURCE_NAME = 'entry.png';
+const OUTPUT_NAME = 'entry.png';
+const source = new URL(`./${SOURCE_NAME}`, import.meta.url);
+const destination = join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', OUTPUT_NAME);
+
+copyFileSync(source, destination);
 
 // The gate's limits (reference/gate.json). The gate refuses a picture past them, not this program, which copies it
 // either way; it names on stderr each limit entry.png is past, so a local run shows it before you submit.
-for (const line of pictureRefusals(new URL('./entry.png', import.meta.url), { max_bytes: 1048576, max_width: 1024, max_height: 1024 })) console.error(line);
+for (const line of pictureRefusals(source, { max_bytes: 1048576, max_width: 1024, max_height: 1024 })) console.error(line);
 
 // ---- picture refusals: this block is the same in every make.fun image kit's main.ts ----
 
